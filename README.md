@@ -2,7 +2,7 @@
 
 **학번:** C321083  
 **이름:** 김태환  
-**배포 링크:** [여기에 Streamlit Cloud 배포 링크를 입력하세요]
+**배포 링크:** [(https://datavisualization3-sytzblxskbxvgrw3wfw69u.streamlit.app/)]
 
 ---
 
@@ -164,3 +164,4 @@ streamlit run app.py
 ---
 
 **최종 수정일**: 2025년 12월 15일
+
