@@ -16,6 +16,7 @@ from collections import Counter
 from itertools import combinations
 from wordcloud import WordCloud
 import warnings
+import os
 warnings.filterwarnings('ignore')
 
 # 페이지 설정
@@ -26,9 +27,32 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# 한글 폰트 설정
-plt.rcParams['font.family'] = 'Malgun Gothic'
-plt.rcParams['axes.unicode_minus'] = False
+# 한글 폰트 설정 (조건부)
+import matplotlib.font_manager as fm
+
+def setup_korean_font():
+    """한글 폰트 설정"""
+    try:
+        # 사용 가능한 폰트 목록
+        font_list = [f.name for f in fm.fontManager.ttflist]
+        
+        # 우선순위대로 폰트 시도
+        korean_fonts = ['Malgun Gothic', 'NanumGothic', 'NanumBarunGothic', 'DejaVu Sans']
+        
+        for font in korean_fonts:
+            if font in font_list:
+                plt.rcParams['font.family'] = font
+                plt.rcParams['axes.unicode_minus'] = False
+                return font
+        
+        # 기본 폰트 설정
+        plt.rcParams['axes.unicode_minus'] = False
+        return 'default'
+    except Exception as e:
+        return 'error'
+
+# 폰트 설정 실행
+setup_korean_font()
 
 # 데이터 로드 함수
 @st.cache_data
@@ -303,15 +327,21 @@ with tab3:
         keyword_freq_filtered = {k: v for k, v in keyword_freq_sorted.items() if v >= min_frequency}
         
         if keyword_freq_filtered:
-            wordcloud = WordCloud(
-                font_path='malgun.ttf',
-                width=1200,
-                height=600,
-                background_color='white',
-                colormap='viridis',
-                relative_scaling=0.5,
-                min_font_size=10
-            ).generate_from_frequencies(keyword_freq_filtered)
+            # 폰트 설정 (조건부)
+            wordcloud_kwargs = {
+                'width': 1200,
+                'height': 600,
+                'background_color': 'white',
+                'colormap': 'viridis',
+                'relative_scaling': 0.5,
+                'min_font_size': 10
+            }
+            
+            # 한글 폰트가 있으면 사용
+            if os.path.exists('malgun.ttf'):
+                wordcloud_kwargs['font_path'] = 'malgun.ttf'
+            
+            wordcloud = WordCloud(**wordcloud_kwargs).generate_from_frequencies(keyword_freq_filtered)
             
             fig, ax = plt.subplots(figsize=(16, 8))
             ax.imshow(wordcloud, interpolation='bilinear')
