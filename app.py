@@ -33,26 +33,40 @@ import matplotlib.font_manager as fm
 def setup_korean_font():
     """한글 폰트 설정"""
     try:
-        # 사용 가능한 폰트 목록
-        font_list = [f.name for f in fm.fontManager.ttflist]
+        # 폰트 캐시 새로고침
+        fm._load_fontmanager(try_read_cache=False)
         
-        # 우선순위대로 폰트 시도
-        korean_fonts = ['Malgun Gothic', 'NanumGothic', 'NanumBarunGothic', 'DejaVu Sans']
+        # 사용 가능한 폰트 경로 확인
+        font_paths = [f.fname for f in fm.fontManager.ttflist]
         
-        for font in korean_fonts:
-            if font in font_list:
-                plt.rcParams['font.family'] = font
-                plt.rcParams['axes.unicode_minus'] = False
-                return font
+        # Nanum 폰트 찾기
+        nanum_fonts = [f for f in font_paths if 'Nanum' in f or 'nanum' in f]
         
-        # 기본 폰트 설정
+        if nanum_fonts:
+            # Nanum 폰트 사용
+            font_prop = fm.FontProperties(fname=nanum_fonts[0])
+            plt.rcParams['font.family'] = font_prop.get_name()
+        else:
+            # 폰트 이름으로 시도
+            font_list = [f.name for f in fm.fontManager.ttflist]
+            korean_fonts = ['NanumGothic', 'NanumBarunGothic', 'NanumMyeongjo', 
+                          'Malgun Gothic', 'AppleGothic', 'DejaVu Sans']
+            
+            for font in korean_fonts:
+                if font in font_list:
+                    plt.rcParams['font.family'] = font
+                    break
+        
         plt.rcParams['axes.unicode_minus'] = False
-        return 'default'
+        
+        # 설정 확인용
+        return plt.rcParams['font.family']
     except Exception as e:
-        return 'error'
+        plt.rcParams['axes.unicode_minus'] = False
+        return f'error: {str(e)}'
 
 # 폰트 설정 실행
-setup_korean_font()
+current_font = setup_korean_font()
 
 # 데이터 로드 함수
 @st.cache_data
@@ -271,16 +285,21 @@ with tab2:
         
         node_sizes = [G.degree(node) * 500 for node in G.nodes()]
         
+        # 한글 폰트 가져오기
+        korean_font = plt.rcParams['font.family']
+        if isinstance(korean_font, list):
+            korean_font = korean_font[0] if korean_font else 'sans-serif'
+        
         nx.draw_networkx_nodes(G, pos, node_size=node_sizes, 
                              node_color='lightblue', alpha=0.8,
                              edgecolors='gray', linewidths=1.5, ax=ax)
         nx.draw_networkx_labels(G, pos, font_size=10, 
-                               font_family='Malgun Gothic', font_weight='bold', ax=ax)
+                               font_family=korean_font, font_weight='bold', ax=ax)
         nx.draw_networkx_edges(G, pos, width=0.5, alpha=0.3, 
                              edge_color='gray', ax=ax)
         
         ax.set_title(f'{network_source} 키워드 네트워크 (상위 {edge_count}개 엣지)', 
-                    fontsize=16, pad=20)
+                    fontsize=16, pad=20, fontproperties=fm.FontProperties(family=korean_font))
         ax.axis('off')
         
         st.pyplot(fig)
@@ -337,16 +356,34 @@ with tab3:
                 'min_font_size': 10
             }
             
-            # 한글 폰트가 있으면 사용
+            # 한글 폰트 찾기
+            font_found = False
+            
+            # 1. malgun.ttf 확인
             if os.path.exists('malgun.ttf'):
                 wordcloud_kwargs['font_path'] = 'malgun.ttf'
+                font_found = True
+            else:
+                # 2. Nanum 폰트 경로 찾기
+                font_paths = [f.fname for f in fm.fontManager.ttflist]
+                nanum_fonts = [f for f in font_paths if 'Nanum' in f or 'nanum' in f]
+                
+                if nanum_fonts:
+                    wordcloud_kwargs['font_path'] = nanum_fonts[0]
+                    font_found = True
             
             wordcloud = WordCloud(**wordcloud_kwargs).generate_from_frequencies(keyword_freq_filtered)
+            
+            # 한글 폰트 가져오기
+            korean_font = plt.rcParams['font.family']
+            if isinstance(korean_font, list):
+                korean_font = korean_font[0] if korean_font else 'sans-serif'
             
             fig, ax = plt.subplots(figsize=(16, 8))
             ax.imshow(wordcloud, interpolation='bilinear')
             ax.axis('off')
-            ax.set_title('팬덤 형성 인기 요인 키워드', fontsize=18, pad=20)
+            ax.set_title('팬덤 형성 인기 요인 키워드', fontsize=18, pad=20,
+                        fontproperties=fm.FontProperties(family=korean_font))
             
             st.pyplot(fig)
             
